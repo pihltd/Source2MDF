@@ -7,8 +7,8 @@ source_sheet_delimiter: tab
 #Full path to file
 source_sheet_file: 'C:\Users\pihltd\Documents\VMShare\CRDCSubmissionModel\CRDC_SDM_ACTIVE.xlsx'
 # Path to output directory
-#output_file_directory: 'C:\Users\pihltd\Documents\VMShare\modeltest\'
-output_file_directory: 'C:\Users\pihltd\Documents\GitHub\crdc-submission-model\model-desc\'
+output_file_directory: 'C:\Users\pihltd\Documents\VMShare\modeltest\'
+#output_file_directory: 'C:\Users\pihltd\Documents\GitHub\crdc-submission-model\model-desc\'
 # Validate final output:
 validate: False
 # How to handle printing files
@@ -62,3 +62,6 @@ taginfo:
     - 'Category': 'Domain (HC)'
   propertytags:
     - 'Template': 'Template (HC)'
+loadsheets:
+  create: True
+  loadsheet_dir: 'C:\Users\pihltd\Documents\VMShare\modeltest\loadsheets\'

@@ -8,6 +8,14 @@ import src.nodeParser
 import math
 import glob
 import bento_mdf
+import logging
+import time
+from datetime import datetime
+import os
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
+import json
+import requests
 
 from alive_progress import alive_bar
 
@@ -18,6 +26,8 @@ import sys
 sys.path.append('../')
 from CRDCLib.src.crdclib import crdclib
 
+
+
 def stringCleaning(inputstring):
     # Trim leading and trailing whitespaces
     inputstring = inputstring.strip()
@@ -27,6 +37,8 @@ def stringCleaning(inputstring):
     inputstring = inputstring.replace("-", "_")
     
     return inputstring
+
+
 
 def mdfBuildProperty(node, prop_info, datatype='string', verbose=0):
     dataTypeTranslation = {
@@ -57,7 +69,7 @@ def mdfBuildProperty(node, prop_info, datatype='string', verbose=0):
     return propobj
 
 
-def mdfBuildTerm(handle, row, origin, cde=True, verbose=0):
+def mdfBuildTerm(handle, row, origin, logger, cde=True, verbose=0):
     #enum = False
     #datatype = None
     if origin not in ['caDSR', 'EDP']:
@@ -70,7 +82,9 @@ def mdfBuildTerm(handle, row, origin, cde=True, verbose=0):
             cdeversion = None
         else:
             cdeversion = row['cde_version']
-        cdeinfo = crdclib.getCDEInfo(cdeid=row['cde_id'], version=cdeversion)
+        logger.info(f"Getting CDE Infor for ID {row['cde_id']} and version {cdeversion}")
+        #cdeinfo = crdclib.getCDEInfo(cdeid=row['cde_id'], version=cdeversion)
+        cdeinfo = crdclib.getCDEInfo(cdeid=row['cde_id'], logger=logger, version=cdeversion)
         if cdeinfo['cdever']:
             version = str(cdeinfo['cdever'])
         else:
@@ -83,17 +97,6 @@ def mdfBuildTerm(handle, row, origin, cde=True, verbose=0):
         
         return Term(terminfo)
         
-        # Adding checks for Enum and Data Type
-        #if cde:
-            #if cdeinfo['cdetype'].lower() == 'enumerated':
-            #    enum = True
-            #datatype = cdeinfo['cdedatatype']
-            #print(f"Returning enum: {enum}\tdatatype: {datatype}\tTermobj: {terminfo}")
-        #    return Term(terminfo)
-           # return Term(terminfo), enum, datatype
-        #else:
-        #    return Term(terminfo)
-
 
 def buildPropList(node, startinginfo, mappings, verbose=0):
     proplist = []
@@ -130,21 +133,59 @@ def buildPropList(node, startinginfo, mappings, verbose=0):
     return proplist
 
 
-   
 
 def main(args):
-
+    
     #########################################################
     #                                                       #
-    #                  prep work                            #
+    #                  Read configs                         #
     #                                                       #
     #########################################################
+    
+    
+    
     if args.verbose >= 1:
         print(f"Reading configuration file {args.configfile}")
     configs = crdclib.readYAML(args.configfile)
     mappings = configs['mappings']
     nodelist = []
 
+    
+    #########################################################
+    #                                                       #
+    #                  Logging                              #
+    #                                                       #
+    #########################################################
+    TIMESTAMP_FORMAT = '%Y-%m-%dT%H%M%S'
+    timestamp = datetime.now().strftime(TIMESTAMP_FORMAT)
+  
+    logname = f"{configs['model_info']['handle']}"
+    LOG_PREFIX = f"{logname}_MDF"
+    FILE_HANDLER = f"{logname}_MDF"
+    logger = logging.getLogger(logname)
+    logger.setLevel(logging.DEBUG)
+    
+    formatter = logging.Formatter(f'<14>1 %(asctime)s.%(msecs)03dZ - {logname} %(process)d - - %(levelname)s: (%(name)s) %(message)s',"%Y-%m-%dT%H:%M:%S")
+    formatter.converter = time.gmtime
+    
+    #File log handler
+    log_folder = os.environ.get('BENTO_LOG_FOLDER', 'tmp')
+    if not os.path.isdir(log_folder):
+        os.makedirs(log_folder, exist_ok=True)
+    log_file_prefix = os.environ.get(LOG_PREFIX, 'any2mdf')
+    log_file = os.path.join(log_folder, f'{log_file_prefix}-{timestamp}.log')
+    
+    file_handler = logging.FileHandler(log_file)
+    file_handler.name = FILE_HANDLER
+    file_handler.setFormatter(formatter)
+    logger.addHandler(file_handler)
+    
+
+    #########################################################
+    #                                                       #
+    #                  prep work                            #
+    #                                                       #
+    #########################################################
 
     if args.verbose >= 1:
         print("Creating an empty MDF object")
@@ -234,8 +275,8 @@ def main(args):
                     prop_df = node_df.loc[node_df['property_name'] == prop['prop']]
                     row = prop_df.iloc[0]
                     if type(row['cde_id']) in [int, np.int64]:
-                        termobj = mdfBuildTerm(handle=prop['prop'], row=row, origin='caDSR', cde=True, verbose=args.verbose)
-                        edpobj = mdfBuildTerm(handle=prop['prop'], row=row, origin='caDSR', cde=False, verbose=args.verbose)
+                        termobj = mdfBuildTerm(handle=prop['prop'], row=row, origin='caDSR', cde=True, logger=logger, verbose=args.verbose)
+                        edpobj = mdfBuildTerm(handle=prop['prop'], row=row, origin='caDSR', cde=False, logger=logger, verbose=args.verbose)
                     # Now build the property
                     propobj = mdfBuildProperty(node=node, prop_info=prop, verbose=args.verbose)
                     # Add the prop to the model
@@ -279,6 +320,7 @@ def main(args):
                 srcnode = row[edgeinfo['edge_src']].lower()
                 desc = "TBD"
                 edgelist.append({'handle': handle, 'multiplicity': card, 'src': srcnode, 'dst': dstnode, 'desc': desc})
+            logger.info(f"Edge list: {edgelist}")
             mdf = crdclib.mdfAddEdges(mdfmodel=mdf, edgelist=edgelist)
 
 
@@ -311,7 +353,21 @@ def main(args):
     if 'fileprinting' in configs.keys():
         crdclib.mdfWriteModelFiles(mdf=mdf, sectionlist=configs['fileprinting']['secctionlist'], writedir=configs['output_file_directory'], filenamedict=configs['fileprinting'])
     else:
-        crdclib.mdfWriteModelFiles(mdf=mdf, sectionlist=['Model', 'PropDefinitions', 'Terms'], writedir=configs['output_file_directory'])                
+        crdclib.mdfWriteModelFiles(mdf=mdf, sectionlist=['Model', 'PropDefinitions', 'Terms'], writedir=configs['output_file_directory'])
+    
+    #########################################################
+    #                                                       #
+    #                  Load Sheets                          #
+    #                                                       #
+    #########################################################    
+    
+    if 'loadsheets' in configs.keys():
+        if configs['loadsheets']['create']:
+            loadsheets = crdclib.mdfBuildLoadSheets(mdf=mdf, typecolumn=True)
+            for node, loadsheet_df in loadsheets.items():
+                filename = f"{configs['loadsheets']['loadsheet_dir']}{node}_{mdf.handle}_{mdf.version}.tsv"
+                loadsheet_df.to_csv(filename, sep="\t", index=False)
+                  
     
     #########################################################
     #                                                       #
@@ -319,7 +375,7 @@ def main(args):
     #                                                       #
     #########################################################
     
-    if configs['validtate']:
+    if configs['validate']:
         if args.verbose >= 1:
             print(f"Validating model from {configs['output_file_directory']}")
         
