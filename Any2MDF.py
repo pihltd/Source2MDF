@@ -95,8 +95,8 @@ def mdfBuildTerm(handle, row, origin, logger, cde=True, verbose=0):
         else:
             terminfo = {'handle': handle, 'value': cdeinfo['cdename'], 'origin_version': version, 'origin_name': origin, 'origin_id': str(row['cde_id'])}
         
-        return Term(terminfo)
-        
+        return terminfo
+       
 
 def buildPropList(node, startinginfo, mappings, verbose=0):
     proplist = []
@@ -275,15 +275,25 @@ def main(args):
                     prop_df = node_df.loc[node_df['property_name'] == prop['prop']]
                     row = prop_df.iloc[0]
                     if type(row['cde_id']) in [int, np.int64]:
-                        termobj = mdfBuildTerm(handle=prop['prop'], row=row, origin='caDSR', cde=True, logger=logger, verbose=args.verbose)
-                        edpobj = mdfBuildTerm(handle=prop['prop'], row=row, origin='caDSR', cde=False, logger=logger, verbose=args.verbose)
+                        #TODO Need to re-do this part so caDSR isn't being called twice for every CDE.
+                        terminfo = mdfBuildTerm(handle=prop['prop'], row=row, origin='caDSR', cde=True, logger=logger, verbose=args.verbose)
+                        logger.info(f"Handle: {prop['prop']}  Terminfo: {terminfo}")
+                        if terminfo is not None:
+                            termobj = Term(terminfo)
+                            if 'origin_definition' in terminfo.keys():
+                                del terminfo['origin_definition']
+                                logger.info(f"Handle: {prop['prop']}   EDPInfo: {terminfo}")
+                                edpobj = Term(terminfo)
+                            else:
+                                logger.info(f"Handle: {prop['prop']}   EDPInfo: {terminfo}")
+                                edpobj = Term(terminfo)
                     # Now build the property
                     propobj = mdfBuildProperty(node=node, prop_info=prop, verbose=args.verbose)
                     # Add the prop to the model
                     nodeobj = mdf.nodes[node]
                     mdf.add_prop(nodeobj, propobj)
                     # Add terms and EDPs if they exist
-                    if termobj is not None:
+                    if terminfo is not None:
                         mdf.annotate(propobj, termobj)
                         if configs['edp_enums']:
                             if propobj.value_domain != 'value_set':
