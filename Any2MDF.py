@@ -156,30 +156,9 @@ def main(args):
     #                  Logging                              #
     #                                                       #
     #########################################################
-    TIMESTAMP_FORMAT = '%Y-%m-%dT%H%M%S'
-    timestamp = datetime.now().strftime(TIMESTAMP_FORMAT)
-  
-    logname = f"{configs['model_info']['handle']}"
-    LOG_PREFIX = f"{logname}_MDF"
-    FILE_HANDLER = f"{logname}_MDF"
-    logger = logging.getLogger(logname)
-    logger.setLevel(logging.DEBUG)
     
-    formatter = logging.Formatter(f'<14>1 %(asctime)s.%(msecs)03dZ - {logname} %(process)d - - %(levelname)s: (%(name)s) %(message)s',"%Y-%m-%dT%H:%M:%S")
-    formatter.converter = time.gmtime
-    
-    #File log handler
-    log_folder = os.environ.get('BENTO_LOG_FOLDER', 'tmp')
-    if not os.path.isdir(log_folder):
-        os.makedirs(log_folder, exist_ok=True)
-    log_file_prefix = os.environ.get(LOG_PREFIX, 'any2mdf')
-    log_file = os.path.join(log_folder, f'{log_file_prefix}-{timestamp}.log')
-    
-    file_handler = logging.FileHandler(log_file)
-    file_handler.name = FILE_HANDLER
-    file_handler.setFormatter(formatter)
-    logger.addHandler(file_handler)
-    
+    logger = crdclib.buildLogger(appName=configs['model_info']['handle'], logPrefix='any2mdf',loggerName='any2mdf', logLevel='debug' )
+
 
     #########################################################
     #                                                       #
@@ -192,6 +171,7 @@ def main(args):
     mdf = Model(handle=configs['model_info']['handle'], version=configs['model_info']['version'])
 
     if configs['source_sheet_type'] == 'xlsx':
+        logger.info(f"Parsing Excel workbook: {configs['source_sheet_file']}")
         xlfile = pd.ExcelFile(configs['source_sheet_file'])
         sheetlist = xlfile.sheet_names
         for sheet in mappings['excluded_tabs']:
@@ -205,7 +185,7 @@ def main(args):
         if args.verbose >= 1:
             print("Adding Nodes")
     
-        nodelist = src.nodeParser.xlNodeParse(sheetlist=sheetlist, mappings=mappings, xlfile=xlfile)
+        nodelist = src.nodeParser.xlNodeParse(sheetlist=sheetlist, mappings=mappings, xlfile=xlfile, logger=logger)
         nodelist = [stringCleaning(x) for x in nodelist]
         nodedict = {}
         for node in nodelist:
@@ -216,7 +196,7 @@ def main(args):
         if args.verbose >= 2:
             print(f"Returned nodelist: {nodelist}")
             print(f"Nodedict: {nodedict}")
-        mdf = crdclib.mdfAddNodes(mdfmodel=mdf, nodelist=nodelist)
+        mdf = crdclib.mdfAddNodes(mdfmodel=mdf, nodelist=nodelist, logger=logger)
         if args.verbose >= 2:
             print(f"Model nodes: {mdf.nodes.keys()}")
         
@@ -233,7 +213,7 @@ def main(args):
         print("Creating staring dataframes")
 
     if configs['source_sheet_type'] == 'xlsx':
-        temp_starting_info, nodelist = src.nodeParser.xlDataFramer(nodedict=nodedict, xlfile=xlfile, mappings=mappings, sheetlist=sheetlist)
+        temp_starting_info, nodelist = src.nodeParser.xlDataFramer(nodedict=nodedict, xlfile=xlfile, mappings=mappings, sheetlist=sheetlist, logger=logger)
         starting_info = {}
         for node, df in temp_starting_info.items():
             starting_info[node] = src.nodeParser.dfColumnRenamer(df=df, mappings=mappings)
@@ -330,8 +310,8 @@ def main(args):
                 srcnode = row[edgeinfo['edge_src']].lower()
                 desc = "TBD"
                 edgelist.append({'handle': handle, 'multiplicity': card, 'src': srcnode, 'dst': dstnode, 'desc': desc})
-            logger.info(f"Edge list: {edgelist}")
-            mdf = crdclib.mdfAddEdges(mdfmodel=mdf, edgelist=edgelist)
+            #logger.info(f"Edge list: {edgelist}")
+            mdf = crdclib.mdfAddEdges(mdfmodel=mdf, edgelist=edgelist, logger=logger)
 
 
     #########################################################
@@ -344,12 +324,12 @@ def main(args):
     #Scenario 1 (SDM Case), tags are in spreadsheet
     if 'taginfo' in configs:
         taginfo = configs['taginfo']
-        mdf = src.nodeParser.xlTagIt(starting_info=starting_info, taginfo=taginfo, tagtag='nodetags', tagentity='node', mdf=mdf)
+        mdf = src.nodeParser.xlTagIt(starting_info=starting_info, taginfo=taginfo, tagtag='nodetags', tagentity='node', mdf=mdf, logger=logger)
         if len(taginfo['propertytags']) >= 1:
-            mdf = src.nodeParser.xlTagIt(starting_info=starting_info, taginfo=taginfo, tagtag='propertytags', tagentity='property', mdf=mdf)
+            mdf = src.nodeParser.xlTagIt(starting_info=starting_info, taginfo=taginfo, tagtag='propertytags', tagentity='property', mdf=mdf, logger=logger)
     #Scenario 2 (NCIISM case) tags are hand coded in configs.
     elif 'tags' in configs:
-        mdf = src.nodeParser.addStaticTags(mdf=mdf, taglist=configs['tags'],verbose=args.verbose)
+        mdf = src.nodeParser.addStaticTags(mdf=mdf, taglist=configs['tags'],verbose=args.verbose, logger=logger)
 
 
     #########################################################
@@ -361,9 +341,9 @@ def main(args):
     if args.verbose >= 1:
         print(f"Writing files to {configs['output_file_directory']}")
     if 'fileprinting' in configs.keys():
-        crdclib.mdfWriteModelFiles(mdf=mdf, sectionlist=configs['fileprinting']['secctionlist'], writedir=configs['output_file_directory'], filenamedict=configs['fileprinting'])
+        crdclib.mdfWriteModelFiles(mdf=mdf, sectionlist=configs['fileprinting']['secctionlist'], writedir=configs['output_file_directory'], filenamedict=configs['fileprinting'], logger=logger)
     else:
-        crdclib.mdfWriteModelFiles(mdf=mdf, sectionlist=['Model', 'PropDefinitions', 'Terms'], writedir=configs['output_file_directory'])
+        crdclib.mdfWriteModelFiles(mdf=mdf, sectionlist=['Model', 'PropDefinitions', 'Terms'], writedir=configs['output_file_directory'], logger=logger)
     
     #########################################################
     #                                                       #
@@ -373,9 +353,10 @@ def main(args):
     
     if 'loadsheets' in configs.keys():
         if configs['loadsheets']['create']:
-            loadsheets = crdclib.mdfBuildLoadSheets(mdf=mdf, typecolumn=True)
+            loadsheets = crdclib.mdfBuildLoadSheets(mdf=mdf, typecolumn=True, logger=logger)
             for node, loadsheet_df in loadsheets.items():
                 filename = f"{configs['loadsheets']['loadsheet_dir']}{node}_{mdf.handle}_{mdf.version}.tsv"
+                logger.info(f"Writing loadsheet: {filename}")
                 loadsheet_df.to_csv(filename, sep="\t", index=False)
                   
     
@@ -386,6 +367,7 @@ def main(args):
     #########################################################
     
     if configs['validate']:
+        logger.info(f"Validating model from {configs['output_file_directory']}")
         if args.verbose >= 1:
             print(f"Validating model from {configs['output_file_directory']}")
         
@@ -396,6 +378,7 @@ def main(args):
         
         testmdf = bento_mdf.MDF(*filelist)
         val = bento_mdf.MDFDataValidator(testmdf)
+        logger.info(f"Validation info: {val}")
         print(val)
 
 

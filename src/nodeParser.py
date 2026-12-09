@@ -1,7 +1,12 @@
 import pandas as pd
 import sys
-from crdclib import crdclib
+#from crdclib import crdclib
 import numpy as np
+import logging
+
+import sys
+sys.path.append('../')
+from CRDCLib.src.crdclib import crdclib
 
 def trimList(inputlist):
     outputlist = []
@@ -61,7 +66,7 @@ def dfColumnRenamer(df, mappings):
     return df
 
 
-def xlNodeParse(sheetlist, mappings, xlfile):
+def xlNodeParse(sheetlist, mappings, xlfile, logger:logging = None):
     """Parses nodes from the source file and returns a list of nodes
 
     :param sheetlist: A list of all the tabs in the excel workbook
@@ -69,24 +74,37 @@ def xlNodeParse(sheetlist, mappings, xlfile):
     :param mappings: The mapping section from the config file
     :type mapping: Python dictionary
     :type xlfile:  Object from reading the excel file wtih pd.ExcelFile
+    :param logger: An instantiated Python logging instance.  Defaults to None.
+    :type logger: Python logging
     :return: A python list of node names
     :rtype: Python list
     """
+    #if logger is not None:
+    #    logger.info(f"Parsing model source file: {xlfile}")
 
     if len(sheetlist) == 1:
         # This is the easy one
+        if logger is not None:
+            logger.info(f"Parsing Excel sheet {sheetlist[0]}")
         xl_df = pd.read_excel(xlfile, sheetlist[0])
         if mappings['nodes'] in xl_df.columns:
             return trimList(xl_df[mappings['nodes']].unique().tolist())
         else:
-            print(f"{mappings['nodes']} is not a valid column name in the spreadsheet")
+            if logger is not None:
+                logger.error(f"{mappings['nodes']} is not a valid column name in the spreadsheet")
+            #print(f"{mappings['nodes']} is not a valid column name in the spreadsheet")
             sys.exit(0)
     elif len(sheetlist) > 1:
         if mappings['nodes'] == 'tab':
             #Node names are the tab names which we got as input so just give it back.
-            return trimList(sheetlist)
+            sheetlist = trimList(sheetlist)
+            if logger is not None:
+                logger.info(f"Returning node list {sheetlist}")
+            return sheetlist
     else:
-        print("Something has gone horribly wrong with the node parsing")
+        if logger is not None:
+            logger.critical("Something has gone horribly wrong with the node parsing")
+        #print("Something has gone horribly wrong with the node parsing")
         sys.exit(0)
 
 
@@ -101,7 +119,7 @@ def csvNodeParse(configs):
     source_df = pd.read_csv(configs['source_sheet_file'], sep=separators[configs['source_sheet_delimiter']])
     return trimList(source_df[configs['node']].unique().tolist())
 
-def xlDataFramer(nodedict, xlfile, mappings, sheetlist, verbose=0):
+def xlDataFramer(nodedict, xlfile, mappings, sheetlist, verbose=0, logger:logging=None):
     """Reads an Excel workbook and returns a dictionary of dataframes
     
     :param nodelist: List of nodes in the model
@@ -118,6 +136,9 @@ def xlDataFramer(nodedict, xlfile, mappings, sheetlist, verbose=0):
     for lcnodename, ucnodename in nodedict.items():
         if mappings['nodes'] == 'tab':
             temp_df = pd.read_excel(xlfile, ucnodename)
+            if logger is not None:
+                #logger.info(f"UC Nodename: {ucnodename}\nTemp Dataframe:\n{temp_df}")
+                logger.info(f"Creating a dataframe for {ucnodename}")
             if verbose >= 2:
                 print(f"UC Nodename: {ucnodename}\nTemp Dataframe:\n{temp_df}\n")
             final[lcnodename] = temp_df
@@ -170,7 +191,7 @@ def tagValueTranslate(tagvalue):
         return tagvalue
 
 
-def xlTagIt(starting_info, taginfo, tagtag, tagentity, mdf, mappings=None):
+def xlTagIt(starting_info, taginfo, tagtag, tagentity, mdf, mappings=None, logger:logging=None):
     """Adds tags to things in the model
     
     :param starting_info: The dictionary of dataframes
@@ -199,28 +220,31 @@ def xlTagIt(starting_info, taginfo, tagtag, tagentity, mdf, mappings=None):
                             if tagentity == 'node':
                                 tagvalues = node_df[location].unique().tolist()
                                 for tagvalue in tagvalues:
-                                    mdf = crdclib.mdfAddTags(mdfmodel=mdf,objecttype=tagentity, objectkey=node, tagdict={'key': tagname, 'value': tagvalue})
+                                    mdf = crdclib.mdfAddTags(mdfmodel=mdf,objecttype=tagentity, objectkey=node, tagdict={'key': tagname, 'value': tagvalue}, logger=logger)
                             elif tagentity == 'property':
                                 proplist = mdf.nodes[node].props.keys()
                                 for prop in proplist:
                                     for index, row in node_df.iterrows():
                                         if row['property_name'] == prop:
                                             tagvalue = tagValueTranslate(row[location])
-                                            mdf = crdclib.mdfAddTags(mdfmodel=mdf, objecttype=tagentity, objectkey=(node, prop), tagdict={'key': tagname, 'value': tagvalue})
+                                            mdf = crdclib.mdfAddTags(mdfmodel=mdf, objecttype=tagentity, objectkey=(node, prop), tagdict={'key': tagname, 'value': tagvalue}, logger=logger)
                             else:
-                                print(f"{tagentity} is not a recognized MDF object type")
+                                logger.error(f"{tagentity} is not a recognized MDF object type")
+                                #print(f"{tagentity} is not a recognized MDF object type")
                                 sys.exit(0)
 
                             
     return mdf
 
 
-def addStaticTags(mdf, taglist, verbose=0):
+def addStaticTags(mdf, taglist, verbose=0, logger:logging=None):
     for tag in taglist:
         for tagname, tagvalue in tag.items():
             tagname = tagname.lower()
             if tagname != 'node':
+                if logger is not None:
+                    logger.info(f"Static Tags on Node: {tag['node'].lower()} TagName: {tagname} TagValue: {tagvalue}")
                 if verbose >= 2:
                     print(f"Datamodel: {mdf}\nNode: {tag['node'].lower()}\n TagName: {tagname}\nTagValue: {tagvalue}\n")
-                mdf = crdclib.mdfAddTags(mdf, 'node', tag['node'].lower(), {'key':tagname, 'value':tagvalue})
+                mdf = crdclib.mdfAddTags(mdf, 'node', tag['node'].lower(), {'key':tagname, 'value':tagvalue}, logger=logger)
     return mdf
