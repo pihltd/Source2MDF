@@ -7,8 +7,8 @@ source_sheet_delimiter: tab
 #Full path to file
 source_sheet_file: 'C:\Users\pihltd\Documents\VMShare\IDCModel\2026-5-26-Imaging submission data model.xlsx'
 # Path to output directory
-output_file_directory: 'C:\Users\pihltd\Documents\VMShare\modeltest\'
-#output_file_directory: 'C:\Users\pihltd\Documents\GitHub\nci-imaging-submission-model\model-desc\'
+#output_file_directory: 'C:\Users\pihltd\Documents\VMShare\modeltest\'
+output_file_directory: 'C:\Users\pihltd\Documents\GitHub\nci-imaging-submission-model\model-desc\'
 # Validate final output:
 validate: False
 #Printing instructions
@@ -53,76 +53,77 @@ mappings:
     edge_card: 'Cardinality'
 model_info:
   handle: 'NCIISM'
-  version: '0.0.5'
+  version: '0.0.6'
 tags:
   - node: Program
-    nodeReq: True
-    category: 'administrative'
-    assignment: core
-    template: 'Yes'
-    class: primary
+    NodeReq: True
+    Category: 'administrative'
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
   - node: Dataset
-    nodeReq: True
-    category: 'study'
-    assignment: core
-    template: 'Yes'
-    class: primary
+    NodeReq: True
+    Category: 'study'
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
   - node: Subject
-    nodeReq: True
-    category: 'case'
-    assignment: core
-    template: 'Yes'
-    class: primary
+    NodeReq: True
+    Category: 'case'
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
   - node: Procedure
-    nodeReq: True
-    category: 'case'
-    assignment: core
-    template: 'Yes'
-    class: primary
+    NodeReq: True
+    Category: 'case'
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
   - node: File
-    nodeReq: True
-    category: 'data file'
-    assignment: core
-    template: 'Yes'
-    class: primary
+    NodeReq: True
+    Category: 'data file'
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
   - node: Diagnosis
-    nodeReq: True
-    category: 'case'
-    assignment: core
-    template: 'Yes'
-    class: primary
+    NodeReq: True
+    Category: 'case'
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
   - node: Investigator
-    nodeReq: True
-    category: 'administrative'
-    assignment: core
-    template: 'Yes'
-    class: primary
+    NodeReq: True
+    Category: 'administrative'
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
   - node: Related_Work
-    nodeReq: True
-    category: 'administrative'
-    assignment: core
-    template: 'Yes'
-    class: primary
+    NodeReq: True
+    Category: 'administrative'
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
   - node: Radiology
-    nodeReq: True
-    category: 'data file'
-    assignment: core
-    template: 'Yes'
+    NodeReq: True
+    Category: 'data file'
+    Assignment: core
+    Template: 'Yes'
   - node: Histopathology
-    nodeReq: True
-    category: 'data file'
-    assignment: core
-    template: 'Yes'
+    NodeReq: True
+    Category: 'data file'
+    Assignment: core
+    Template: 'Yes'
   - node: Multiplex_Imaging
-    nodeReq: True
-    category: 'data file'
-    assignment: core
-    template: 'Yes'
+    NodeReq: True
+    Category: 'data file'
+    Assignment: core
+    Template: 'Yes'
   - node: Multiplex_Channels
-    nodeReq: True
-    category: 'data file'
-    assignment: core
-    template: 'Yes'
+    NodeReq: True
+    Category: 'data file'
+    Assignment: core
+    Template: 'Yes'
 loadsheets:
   create: True
-  loadsheet_dir: 'C:\Users\pihltd\Documents\VMShare\modeltest\loadsheets\'
+  #loadsheet_dir: 'C:\Users\pihltd\Documents\VMShare\modeltest\loadsheets\'
+  loadsheet_dir: 'C:\Users\pihltd\Documents\GitHub\nci-imaging-submission-model\submissiondocs\'

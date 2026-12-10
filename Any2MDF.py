@@ -328,7 +328,7 @@ def main(args):
         if len(taginfo['propertytags']) >= 1:
             mdf = src.nodeParser.xlTagIt(starting_info=starting_info, taginfo=taginfo, tagtag='propertytags', tagentity='property', mdf=mdf, logger=logger)
     #Scenario 2 (NCIISM case) tags are hand coded in configs.
-    elif 'tags' in configs:
+    if 'tags' in configs:
         mdf = src.nodeParser.addStaticTags(mdf=mdf, taglist=configs['tags'],verbose=args.verbose, logger=logger)
 
 

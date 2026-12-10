@@ -7,8 +7,8 @@ source_sheet_delimiter: tab
 #Full path to file
 source_sheet_file: 'C:\Users\pihltd\Documents\VMShare\CRDCSubmissionModel\CRDC_SDM_ACTIVE.xlsx'
 # Path to output directory
-output_file_directory: 'C:\Users\pihltd\Documents\VMShare\modeltest\'
-#output_file_directory: 'C:\Users\pihltd\Documents\GitHub\crdc-submission-model\model-desc\'
+#output_file_directory: 'C:\Users\pihltd\Documents\VMShare\modeltest\'
+output_file_directory: 'C:\Users\pihltd\Documents\GitHub\crdc-submission-model\model-desc\'
 # Validate final output:
 validate: False
 # How to handle printing files
@@ -56,12 +56,93 @@ mappings:
     edge_card: 'Cardinality'
 model_info:
   handle: 'SDM'
-  version: '0.0.3'
+  version: '0.0.5'
 taginfo:
   nodetags:
     - 'Category': 'Domain (HC)'
   propertytags:
     - 'Template': 'Template (HC)'
+tags:
+  - node: biospecimen
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: case
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: demographics
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: diagnosis
+    NodeReq: False
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: exposure
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: family_history
+    NodeReq: False
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: followup
+    NodeReq: False
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: imaging
+    NodeReq: False
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: occurrence
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: participant
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: personnel
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: program
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: publication
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: study
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: treatment
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
+  - node: vitals
+    NodeReq: True
+    Assignment: core
+    Template: 'Yes'
+    Class: primary
 loadsheets:
   create: True
   loadsheet_dir: 'C:\Users\pihltd\Documents\VMShare\modeltest\loadsheets\'

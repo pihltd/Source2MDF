@@ -119,6 +119,7 @@ def csvNodeParse(configs):
     source_df = pd.read_csv(configs['source_sheet_file'], sep=separators[configs['source_sheet_delimiter']])
     return trimList(source_df[configs['node']].unique().tolist())
 
+
 def xlDataFramer(nodedict, xlfile, mappings, sheetlist, verbose=0, logger:logging=None):
     """Reads an Excel workbook and returns a dictionary of dataframes
     
@@ -174,7 +175,7 @@ def isKeyParse(iskey):
     else:
         return 'No'
     
-def tagValueTranslate(tagvalue):
+def tagValueTranslate(tagvalue, logger:logging=None):
     """Generic lookup and translation dictionary service"""
 
     translations = {
@@ -185,8 +186,12 @@ def tagValueTranslate(tagvalue):
     }
 
     if tagvalue in translations:
+        if logger is not None:
+            logger.info(f"tagValueTranslate: {tagvalue} mapped to {translations[tagvalue]}")
         return translations[tagvalue]
     else:
+        if logger is not None:
+            logger.error(f"tagValueTranslate: {tagvalue} does not map")
         print(f"{tagvalue} does not map")
         return tagvalue
 
@@ -226,7 +231,7 @@ def xlTagIt(starting_info, taginfo, tagtag, tagentity, mdf, mappings=None, logge
                                 for prop in proplist:
                                     for index, row in node_df.iterrows():
                                         if row['property_name'] == prop:
-                                            tagvalue = tagValueTranslate(row[location])
+                                            tagvalue = tagValueTranslate(row[location], logger=logger)
                                             mdf = crdclib.mdfAddTags(mdfmodel=mdf, objecttype=tagentity, objectkey=(node, prop), tagdict={'key': tagname, 'value': tagvalue}, logger=logger)
                             else:
                                 logger.error(f"{tagentity} is not a recognized MDF object type")
@@ -238,9 +243,21 @@ def xlTagIt(starting_info, taginfo, tagtag, tagentity, mdf, mappings=None, logge
 
 
 def addStaticTags(mdf, taglist, verbose=0, logger:logging=None):
+    ''' This adds tags that are provided as a list of dictionary.  Currently works just to tag node.
+    :param mdf: A MDF model object that contains the elements to be tagged
+    :type mdf: A MDF model object
+    :param taglist: A list of dictionary.  Dictionary should be {'node':nodename, tagname:tagvalue, etc...}
+    :type taglist: A python list of python dictionaries
+    :param verbose: A value indicating how verbose the STDOUT output should be.  Default is 0, which is no output
+    :type verbose: Integer
+    :param logger: An instantiated python logger.  Default is None.
+    :type logger: Python logging object
+    :return: mdf object
+    :rtype: mdf
+    '''
+    
     for tag in taglist:
         for tagname, tagvalue in tag.items():
-            tagname = tagname.lower()
             if tagname != 'node':
                 if logger is not None:
                     logger.info(f"Static Tags on Node: {tag['node'].lower()} TagName: {tagname} TagValue: {tagvalue}")
